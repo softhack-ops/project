@@ -1,0 +1,19 @@
+# Gizli/env
+.env
+*.env
+
+# Node / Angular
+**/node_modules
+**/.angular/cache
+**/coverage
+**/dist
+
+# Log / geçici
+npm-debug.log*
+yarn-error.log*
+*.log
+
+# Editör/OS
+.vscode/
+.idea/
+.DS_Store
