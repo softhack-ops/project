@@ -1,0 +1,119 @@
+dpkg -l | grep -i docker
+
+sudo apt-get purge -y docker-engine docker docker.io docker-ce docker-ce-cli docker-compose-plugin
+sudo apt-get autoremove -y --purge docker-engine docker docker.io docker-ce docker-compose-plugin
+
+sudo rm -rf /var/lib/docker /etc/docker
+sudo rm /etc/apparmor.d/docker
+sudo groupdel docker
+sudo rm -rf /var/run/docker.sock
+sudo rm -rf /var/lib/containerd
+sudo rm -r ~/.docker
+
+
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+  https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" \
+| sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+
+
+
+sudo usermod -aG docker $USER && newgrp docker
+docker --version
+docker compose version
+
+
+
+Sudo docker run --rm -it -v "$PWD":/work -w /work node:18-alpine \
+  sh -lc "npm -g i @angular/cli@16 && ng new app --standalone=false --routing=false --style=css --skip-git --package-manager=npm"
+sudo chmod -R 777 ./frontend
+
+DERLEME VE ÇALIŞTIRMA
+# proje kökünde
+docker compose up -d --build
+# sağlık kontrolü
+curl http://localhost/api/health      # {"status":"ok"} dönmeli
+# Temiz derle ve başlat
+docker compose up -d --build
+# Konteynerler ayakta mı?
+docker compose ps
+# Backend sağlık kontrolü (ok görmelisin)
+curl http://localhost/api/health
+# Uygulama
+# Tarayıcıda aç: http://localhost
+
+docker compose logs -f backend
+docker compose logs -f db
+docker compose logs -f frontend
+
+
+DATABASE İŞLEMLERİ
+# db servisine psql ile bağlan
+docker compose exec -it db psql -U todo -d todo
+
+\dt                 -- tabloları listele
+\d+ todos           -- todos tablosunun şemasını gör
+SELECT * FROM todos ORDER BY id DESC LIMIT 10;  -- verileri gör
+\q                  -- çıkış
+
+•  Veriyi dışa aktarma:
+docker compose exec db pg_dump -U todo -d todo -f /tmp/todo.sql
+docker cp $(docker compose ps -q db):/tmp/todo.sql ./todo.sql
+•  DB’yi sıfırlama (dikkat: veri gider):
+docker compose down -v
+docker compose up -d --build
+
+
+GİT İŞLEMLERİ
+cd ~/todo-docker-angular
+
+# Git başlat
+git init
+git config user.name "Ad Soyad"
+git config user.email "mail@ornek.com"
+git branch -M main
+
+# .gitignore oluştur (env ve build klasörleri commitlenmesin)
+cat > .gitignore <<'EOF'
+# Gizli/env
+.env
+*.env
+
+# Node / Angular
+**/node_modules
+**/.angular/cache
+**/coverage
+**/dist
+
+# Log / geçici
+npm-debug.log*
+yarn-error.log*
+*.log
+
+# Editör/OS
+.vscode/
+.idea/
+.DS_Store
+EOF
+
+# İlk commit
+git add .
+git commit -m "chore: initial commit (Docker + Angular + PostgreSQL)"
+
+# GitHub’da boş bir repo oluştur (UI’dan ya da gh CLI ile)
+# UI: github.com → New repository → ad: todo-docker-angular
+# Sonra uzak adresi ekle:
+git remote add origin https://github.com/KULLANICI_ADI/todo-docker-angular.git
+# (SSH kullanıyorsan)
+# git remote add origin git@github.com:KULLANICI_ADI/todo-docker-angular.git
+
+# İlk push
+git push -u origin main
+Not: .env dosyan özel bilgileri içerdiğinden git’e girmeyecek (ignore’da). Üretim için gizli bilgileri hiçbir zaman commit etmeyin.
